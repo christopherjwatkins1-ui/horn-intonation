@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenor horn intonation</title>
+<meta name="claude:search" content="An intonation trainer for the E flat tenor horn: it plays a tuned drone or chord backing in any key while you play scales, thirds and arpeggios over it. Each note shows its fingering and how far to bend it to sit in tune with the backing, in pure (just) or equal temperament, with an optional microphone tuner needle. A practice tool like a drone app or tuning-note generator, in claret and brass colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f6,#140b0e);--ink:light-dark(#1d1416,#f3ece6);--mute:light-dark(#6b5a5f,#b5a5aa);
+--band:light-dark(#6d1229,#3b0d19);--bandink:#fbeef0;--brass:light-dark(#a8781a,#e0b350);--brassbg:light-dark(#f3e2b8,#4a3812);
+--panel:light-dark(#fff,#21141a);--line:light-dark(#e6d9dd,#3d2830);--red:light-dark(#c92a1e,#ff6b5b);--on:light-dark(#6d1229,#e0b350);--onink:light-dark(#fff,#1d1416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+header{background:var(--band);color:var(--bandink);padding:18px 16px 20px}
+header div,main,footer{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:4px 0 0;opacity:.85}
+main{padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}#stage{position:sticky;top:12px}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:22px;margin:0 0 10px;font-weight:600}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px 12px;touch-action:manipulation;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label select,label input{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+/* stage */
+#stage{display:grid;gap:14px}
+#keyline{font-size:15px;color:var(--mute)}
+#keyline b{color:var(--ink)}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;min-height:150px}
+.big{font-size:clamp(84px,24vw,128px);line-height:.9;font-weight:700;color:var(--band)}
+:root:not([data-theme=light]) .big{color:light-dark(var(--band),var(--brass))}
+.big sub{font-size:.32em;font-weight:500;color:var(--mute);vertical-align:baseline}
+#fing{font-size:28px;font-weight:600}
+#aim{font-size:18px;line-height:1.3}
+#aim .c{font-weight:700;color:var(--brass)}
+#tend{font-size:14px;color:var(--mute)}
+#chord{font-size:15px;color:var(--mute)}
+.meter{position:relative;height:62px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.meter .zone{position:absolute;top:0;bottom:0;left:45%;width:10%;background:var(--brassbg)}
+.meter .tick{position:absolute;bottom:0;width:1px;height:12px;background:var(--line)}
+.meter .tick.m{height:100%;background:var(--brass)}
+.meter .lab{position:absolute;bottom:14px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
+#needle{position:absolute;top:4px;bottom:4px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);left:50%;transition:left .08s linear;opacity:0}
+#tread{font-size:15px;min-height:1.5em}
+#tread b.ok{color:var(--brass)}#tread b.off{color:var(--red)}
+#play{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;min-height:64px;background:var(--brass);color:#1d1416;border:0;width:100%}
+#play[aria-pressed=true]{background:var(--band);color:var(--bandink)}
+.tr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* keys */
+#keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#keys button{padding:4px 2px;display:grid;line-height:1.15}
+#keys button b{font-size:20px;font-family:"Barlow Condensed",sans-serif}
+#keys button small{font-size:12px;opacity:.75}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto}
+#tempo{display:flex;gap:6px;align-items:center}
+#tempo input[type=range]{flex:1;accent-color:var(--brass);min-height:44px}
+#bpmv{width:3.2em;text-align:center;font-weight:600;font-size:18px}
+input[type=range]{width:100%;accent-color:var(--brass);min-height:44px}
+/* chips */
+#chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+#chips button{display:grid;padding:6px 4px;line-height:1.2;text-align:center}
+#chips b{font-family:"Barlow Condensed",sans-serif;font-size:22px}
+#chips small{font-size:13px}
+#chips .c{color:var(--brass);font-weight:600}
+#chips button.cur{outline:3px solid var(--brass);outline-offset:-3px}
+#msg{font-size:14px;color:var(--red)}
+.help{font-size:16px;max-width:70ch}
+.help h3{font-family:"Barlow Condensed",sans-serif;font-size:20px;margin:16px 0 4px}
+.help summary{cursor:pointer;font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:600;min-height:44px;display:flex;align-items:center}
+table{border-collapse:collapse;font-size:15px}td,th{padding:4px 10px 4px 0;text-align:left;border-bottom:1px solid var(--line)}
+footer{padding:0 16px 24px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){#needle{transition:none}}
+</style>
+</head>
+<body>
+<header><div><h1>Tenor horn intonation</h1><p>Tuned backing in any key for scales on E♭ tenor horn. Notes are in written horn pitch.</p></div></header>
+<main>
+<section id="stage" aria-label="Now playing">
+  <div id="keyline"></div>
+  <div class="now">
+    <div class="big" id="note" aria-live="polite">G</div>
+    <div><div id="fing"></div><div id="aim"></div><div id="tend"></div></div>
+  </div>
+  <div id="chord"></div>
+  <div>
+    <div class="meter" aria-hidden="true"><div class="zone"></div><div id="ticks"></div><div id="needle"></div></div>
+    <div id="tread"></div>
+  </div>
+  <button id="play" aria-pressed="false">▶ Play</button>
+  <div class="tr"><button id="tun" aria-pressed="false">🎤 Tuner</button><button id="clk" aria-pressed="true">Click on</button></div>
+  <div id="msg" role="status"></div>
+</section>
+
+<div style="display:grid;gap:16px">
+<section aria-label="Key">
+  <h2>Key <span class="cond" style="font-size:16px;font-weight:500;color:var(--mute)">written for horn · concert below</span></h2>
+  <div id="keys"></div>
+  <div class="seg" id="scales" style="margin-top:10px"></div>
+</section>
+
+<section aria-label="Backing">
+  <h2>Backing</h2>
+  <div class="grid">
+    <label>Accompaniment<select id="bk"></select></label>
+    <label>Tuning<select id="tunm"><option value="just">Pure (just)</option><option value="eq">Equal temperament</option></select></label>
+    <label>Sound<select id="snd"><option value="organ">Organ</option><option value="reed">Reed</option><option value="brass">Soft brass</option></select></label>
+    <label>Drone register<select id="reg"><option value="low">Low</option><option value="mid">Middle</option></select></label>
+    <label>Tuning note<select id="a4"></select></label>
+    <label>Volume<input type="range" id="vol" min="0" max="1" step=".05"></label>
+  </div>
+</section>
+
+<section aria-label="Exercise">
+  <h2>Exercise</h2>
+  <div class="grid">
+    <label>Pattern<select id="ex"><option value="none">None (backing only)</option><option value="scale">Scale up and down</option><option value="thirds">Scale in 3rds</option><option value="arp">Arpeggio</option></select></label>
+    <label>Beats per note<select id="bpn"><option value="1">1</option><option value="2">2</option><option value="4">4 (long notes)</option></select></label>
+    <label>Range<select id="oct"><option value="1">1 octave</option><option value="2">2 octaves</option></select></label>
+    <label>Start<select id="st"><option value="low">Low</option><option value="mid">Middle</option></select></label>
+  </div>
+  <label style="margin-top:12px"><span>Tempo: crotchet = <b id="bpmt"></b></span>
+  <div id="tempo"><button id="bm" aria-label="Slower">−</button><input type="range" id="bpm" min="30" max="200"><button id="bp" aria-label="Faster">+</button></div></label>
+</section>
+
+<section aria-label="Scale notes">
+  <h2>Notes in this scale</h2>
+  <div id="chips"></div>
+  <p style="font-size:14px;color:var(--mute);margin:10px 0 0">Tap a note to hear it at its in-tune pitch. Fingerings are standard 3-valve. The brass figure is how far to move from the tuner's 0 to lock with the backing.</p>
+</section>
+</div>
+</main>
+
+<footer>
+<details class="help"><summary>How to practise</summary>
+<h3>Listen first, then look</h3>
+<p>Start the backing and play long notes on the keynote. When you are out of tune you hear a slow wobble (beats) against the drone. Bend the note until the wobble stops: that is the note locked in. Use the needle to check, not to steer.</p>
+<h3>Pure or equal tuning</h3>
+<p>With <b>Pure</b> tuning the backing uses natural, beat-free intervals, the ones a band settles on in a held chord. Against it, a major 3rd sits about 14¢ lower than a tuner's 0, a perfect 5th 2¢ higher, a major 6th 16¢ lower and a leading note 12¢ lower. Minor 3rds sit 16¢ higher. With chord backings the target follows the current chord, so the same note can move as the harmony changes. <b>Equal temperament</b> sets every target to 0, like a clip-on tuner.</p>
+<h3>Your horn's own tendencies</h3>
+<table><tr><th>Notes (written)</th><th>Usually</th></tr>
+<tr><td>Low D and G (1–3), C♯ and F♯ (1–2–3)</td><td>Sharp: lip down or kick the 3rd slide out if you have one</td></tr>
+<tr><td>Top-stave D, E♭, E (5th harmonic)</td><td>Flat: lip up, or try 1–2 for D and 2–3 for E♭ if they sit better</td></tr>
+<tr><td>1–2 and 2–3 fingerings</td><td>A little sharp</td></tr></table>
+<p>These are typical for an uncompensated horn; your own instrument may differ.</p>
+<h3>Tuner</h3>
+<p>The tuner listens through the phone's microphone. Use headphones for the backing, or keep it quiet, so the tuner hears your horn rather than the speaker. The needle shows how far you are from the in-tune target, not from equal temperament. Microphone access needs the standalone page; inside a claude.ai preview the tuner is not available.</p>
+<p>To keep it on your Pixel's home screen, open the page in Chrome, then ⋮ → Add to Home screen.</p>
+</details>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id), mod=(a,n)=>((a%n)+n)%n;
+const LET='CDEFGAB',NAT=[0,2,4,5,7,9,11],ACC={'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'};
+const NMAJ=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],NMIN=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const SHP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],FLT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const SC={maj:{n:'Major',up:[0,2,4,5,7,9,11]},nat:{n:'Natural minor',up:[0,2,3,5,7,8,10],mi:1},har:{n:'Harmonic minor',up:[0,2,3,5,7,8,11],mi:1},mel:{n:'Melodic minor',up:[0,2,3,5,7,9,11],dn:[0,2,3,5,7,8,10],mi:1}};
+const R=[1,16/15,9/8,6/5,5/4,4/3,45/32,3/2,8/5,5/3,16/9,15/8],JI=R.map((r,i)=>1200*Math.log2(r)-100*i);
+const INT=['keynote','minor 2nd','major 2nd','minor 3rd','major 3rd','perfect 4th','augmented 4th','perfect 5th','minor 6th','major 6th','minor 7th','major 7th'];
+const PART=[[60,2],[67,3],[72,4],[76,5],[79,6],[84,8],[86,9],[88,10]],VAL=['open','2','1','1–2','2–3','1–3','1–2–3'],VT=[0,0,0,5,8,20,30];
+const DEG={0:0,5:3,7:4,8:5,9:5},ROM={maj:{0:'I',5:'IV',7:'V',9:'vi'},min:{0:'i',5:'iv',7:'V',8:'VI'}};
+const DEF={k:7,sc:'maj',bk:'d5',tun:'just',snd:'organ',reg:'mid',a4:440,vol:.6,ex:'scale',bpn:2,oct:1,st:'mid',bpm:60,clk:true};
+let s={...DEF};
+try{const o=JSON.parse(localStorage.getItem('hit-settings')||'{}');for(const k in DEF)if(typeof o[k]==typeof DEF[k])s[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.setItem('hit-settings',JSON.stringify(s))}catch(e){}};
+
+/* ---- music helpers ---- */
+const mi=()=>!!SC[s.sc].mi;
+const tonicName=()=>(mi()?NMIN:NMAJ)[s.k];
+const tl=()=>LET.indexOf(tonicName()[0]);
+function sp(m,li){const a=mod(m-NAT[li]+6,12)-6;return{n:LET[li]+ACC[a],o:Math.floor((m-a)/12)-1}}
+const spW=(m,deg)=>sp(m,(tl()+deg)%7);
+const sharpKey=()=>mi()?[4,11,6,1,8].includes(s.k):[7,2,9,4,11,6].includes(s.k);
+const chromName=m=>{const n=(sharpKey()?SHP:FLT)[mod(m,12)];return{n,o:Math.floor(m/12)-1}};
+function fing(m){for(const[p,h]of PART){const d=p-m;if(d>=0&&d<=(h==9?0:6))return{v:VAL[d],t:VT[d]+(h==5?-14:0)}}return{v:'',t:0}}
+const tendTxt=t=>t>=15?'This fingering tends sharp on the horn':t>=5?'This fingering can be a little sharp':t<=-10?'5th harmonic: tends flat on the horn':'';
+function chordAt(bar){
+  const P={p145:[0,5,7,0],p1645:mi()?[0,8,5,7]:[0,9,5,7]}[s.bk];
+  const rs=P?P[bar%P.length]:0;
+  const third=mi()?((rs==0||rs==5)?3:4):(rs==9?3:4);
+  const tones=s.bk=='d1'?[0]:s.bk=='d5'?[0,7]:[0,third,7];
+  return{rs,third,tones,prog:!!P};
+}
+function tgt(wm,ch){
+  if(s.tun=='eq')return{c:0,ic:mod(wm-s.k,12),rel:'key'};
+  const iT=mod(wm-s.k,12),ic=mod(iT-ch.rs,12);
+  if(ch.prog&&ch.tones.includes(ic))return{c:JI[ch.rs]+JI[ic],ic,rel:'chord'};
+  return{c:JI[iT],ic:iT,rel:'key'};
+}
+function lists(){
+  const sc=SC[s.sc],up=sc.up,dn=sc.dn||up,oct=+s.oct;
+  let w=s.st=='low'?54+mod(s.k-6,12):60+s.k;
+  if(w+12*oct>86&&w-12>=52)w-=12;
+  const mk=iv=>{const a=[];for(let o=0;o<oct;o++)for(let d=0;d<7;d++)a.push({m:w+12*o+iv[d],deg:o*7+d});a.push({m:w+12*oct,deg:oct*7});return a};
+  return{asc:mk(up),desc:mk(dn),w};
+}
+function seqOf(){
+  const{asc,desc}=lists(),rev=desc.slice().reverse();
+  if(s.ex=='thirds'){const u=[],d=[];for(let i=0;i+2<asc.length;i++)u.push(asc[i],asc[i+2]);for(let j=desc.length-1;j>=2;j--)d.push(desc[j],desc[j-2]);return u.concat(d.slice(1,-1))}
+  if(s.ex=='arp'){const ix=[];for(let o=0;o<+s.oct;o++)ix.push(o*7,o*7+2,o*7+4);ix.push(asc.length-1);const u=ix.map(i=>asc[i]),d=ix.map(i=>desc[i]).reverse();return u.concat(d.slice(1,-1))}
+  return asc.concat(rev.slice(1,-1));
+}
+
+/* ---- state ---- */
+let ctx,master,W={},run=null,curCh=chordAt(0),curIdx=-1,ci=0,focus=null,seq=seqOf(),wl=null;
+let mic=null,an=null,buf=null,hist=[],raf=0;
+
+/* ---- audio ---- */
+function ensure(){
+  if(!ctx){
+    ctx=new(window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain();master.connect(ctx.destination);
+    const pw=im=>{const a=new Float32Array(im.length);return ctx.createPeriodicWave(a,new Float32Array(im))};
+    W.organ=pw([0,1,.35,.18,.08,.04]);
+    W.reed=pw([0,1,0,.45,0,.25,0,.12,0,.06]);
+    W.brass=pw([0,...Array.from({length:12},(_,i)=>(i==0?1:.75)/Math.pow(i+1,1.25))]);
+  }
+  if(ctx.state!='running')ctx.resume();
+  master.gain.value=s.vol*.9;
+}
+const hz=(cm,c)=>s.a4*Math.pow(2,(cm-69)/12+c/1200);
+function tone(f,amp,t){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.setPeriodicWave(W[s.snd]);o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.25);
+  o.connect(g).connect(master);o.start(t);return{o,g};
+}
+function rel(vs,t){for(const v of vs){const g=v.g.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.09);v.o.stop(t+.8)}}
+function chordVoices(ch,t){
+  const T=(s.reg=='low'?36:48)+mod(s.k+3,12),eq=s.tun=='eq';
+  const c=ic=>eq?0:JI[ch.rs]+JI[ic];
+  let v;
+  if(s.bk=='d1')v=[[0,0],[12,0]];
+  else if(s.bk=='d5')v=[[0,0],[7,7],[12,0]];
+  else{const b=ch.rs>=5?ch.rs-12:ch.rs;v=[[b,0],[ch.rs+12,0],[ch.rs+12+ch.third,ch.third],[ch.rs+19,7]]}
+  return v.map(([x,ic],i)=>tone(hz(T+x,c(ic)),(i==0?.42:.26)/Math.sqrt(v.length),t));
+}
+function click(t,acc){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.06);
+}
+function sched(b,t){
+  const bar=Math.floor(b/4),beat=b%4;
+  if(beat==0){const ch=chordAt(bar);if(ch.prog||b==0){rel(run.vs,t);run.vs=chordVoices(ch,t)}run.ev.push({t,ch})}
+  if(s.clk)click(t,beat==0);
+  if(s.ex=='none')return;
+  if(b<4)run.ev.push({t,ci:4-b});
+  else if((b-4)%s.bpn==0)run.ev.push({t,i:((b-4)/s.bpn)%seq.length});
+}
+function pump(){if(!run)return;while(run.next<ctx.currentTime+.15){sched(run.b,run.next);run.b++;run.next+=60/s.bpm}}
+async function start(){
+  ensure();seq=seqOf();focus=null;
+  run={next:ctx.currentTime+.12,b:0,vs:[],ev:[],timer:0};
+  run.timer=setInterval(pump,25);pump();
+  $('play').setAttribute('aria-pressed','true');$('play').textContent='■ Stop';
+  try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+  loop();
+}
+function stop(){
+  if(!run)return;clearInterval(run.timer);rel(run.vs,ctx.currentTime);run=null;curIdx=-1;ci=0;curCh=chordAt(0);
+  $('play').setAttribute('aria-pressed','false');$('play').textContent='▶ Play';
+  try{wl&&wl.release()}catch(e){}wl=null;draw();
+}
+const restart=()=>{if(run){stop();start()}};
+
+/* ---- tuner ---- */
+function yin(x,sr){
+  const Wn=1024,maxT=Math.min(x.length-Wn,Math.floor(sr/75)),minT=Math.floor(sr/1100),d=new Float32Array(maxT);
+  for(let t=1;t<maxT;t++){let sum=0;for(let i=0;i<Wn;i++){const v=x[i]-x[i+t];sum+=v*v}d[t]=sum}
+  let run2=0;d[0]=1;for(let t=1;t<maxT;t++){run2+=d[t];d[t]=d[t]*t/(run2||1)}
+  let T=-1;for(let t=minT;t<maxT;t++){if(d[t]<.13){while(t+1<maxT&&d[t+1]<d[t])t++;T=t;break}}
+  if(T<0)return 0;
+  const a=d[T-1],b=d[T],c=d[T+1]??b,den=a+c-2*b,sh=den?(a-c)/(2*den):0;
+  return sr/(T+sh);
+}
+async function tunerOn(){
+  ensure();$('msg').textContent='';
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    an=ctx.createAnalyser();an.fftSize=2048;buf=new Float32Array(2048);ctx.createMediaStreamSource(mic).connect(an);
+    $('tun').setAttribute('aria-pressed','true');loop();
+  }catch(e){mic=null;$('msg').textContent='The microphone isn’t available here. Open this page on its own in Chrome (not inside a preview) and allow the microphone to use the tuner.'}
+}
+function tunerOff(){if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;an=null;hist=[];$('tun').setAttribute('aria-pressed','false');$('needle').style.opacity=0;$('tread').textContent='';draw()}
+function listen(){
+  an.getFloatTimeDomainData(buf);
+  let r=0;for(const v of buf)r+=v*v;r=Math.sqrt(r/buf.length);
+  const f=r>.01?yin(buf,ctx.sampleRate):0;
+  if(!f){hist=[];$('needle').style.opacity=.15;$('tread').textContent='Listening…';return}
+  const wm=69+12*Math.log2(f/s.a4)+9,n=Math.round(wm),t=tgt(n,curCh),dev=(wm-n)*100-t.c;
+  hist.push({n,dev});if(hist.length>5)hist.shift();
+  const same=hist.filter(h=>h.n==n).map(h=>h.dev).sort((a,b)=>a-b),dv=same[same.length>>1];
+  const nm=chromName(n),cl=Math.max(-50,Math.min(50,dv)),ok=Math.abs(dv)<=5;
+  $('needle').style.left=(50+cl)+'%';$('needle').style.opacity=1;$('needle').style.background=ok?'var(--brass)':Math.abs(dv)>15?'var(--red)':'var(--ink)';
+  $('tread').innerHTML=`Hearing <b>${nm.n}${nm.o}</b>: <b class="${ok?'ok':'off'}">${ok?'in tune':Math.abs(Math.round(dv))+'¢ '+(dv>0?'sharp':'flat')}</b>${s.tun=='just'?' of the pure target':''}`;
+}
+function loop(){
+  cancelAnimationFrame(raf);
+  const f=()=>{
+    if(run){let ch=0;while(run.ev.length&&run.ev[0].t<=ctx.currentTime){const e=run.ev.shift();if(e.ch)curCh=e.ch;if(e.ci){ci=e.ci;curIdx=-1}if(e.i!=null){curIdx=e.i;ci=0}ch=1}if(ch)draw()}
+    if(an)listen();
+    if(run||an)raf=requestAnimationFrame(f);
+  };f();
+}
+
+/* ---- drawing ---- */
+function aimHTML(t){
+  if(s.tun=='eq')return'Aim for <span class="c">0¢</span> (equal temperament)';
+  const c=Math.round(t.c),w=t.rel=='chord'?`${INT[t.ic]} of the chord`:t.ic==0?'the keynote':`${INT[t.ic]} above the keynote`;
+  return c==0?`Aim for <span class="c">0¢</span>, ${w}`:`Aim <span class="c">${Math.abs(c)}¢ ${c<0?'low':'high'}</span>: ${w}`;
+}
+function draw(){
+  const sc=SC[s.sc],tn=tonicName(),cn=(mi()?NMIN:NMAJ)[mod(s.k+3,12)];
+  $('keyline').innerHTML=`<b>${tn} ${sc.n.toLowerCase()}</b> on horn · sounds ${cn} ${mi()?'minor':'major'} · ${s.tun=='just'?'pure tuning':'equal temperament'}`;
+  const it=focus||(curIdx>=0?seq[curIdx]:seq[0]);
+  if(ci){$('note').innerHTML=ci;$('fing').textContent='Get ready';$('aim').innerHTML=`Count-in, then start on ${spW(seq[0].m,seq[0].deg).n}`;$('tend').textContent=''}
+  else{
+    const nm=spW(it.m,it.deg),fg=fing(it.m),t=tgt(it.m,curCh);
+    $('note').innerHTML=`${nm.n}<sub>${nm.o}</sub>`;$('fing').textContent=fg.v?`Fingering ${fg.v}`:'';
+    $('aim').innerHTML=aimHTML(t);$('tend').textContent=tendTxt(fg.t);
+  }
+  const R2=ROM[mi()?'min':'maj'],deg=DEG[curCh.rs],rn=spW(s.k+curCh.rs,deg).n;
+  $('chord').textContent=curCh.prog?`Chord now: ${R2[curCh.rs]} (${rn}${curCh.third==3?' minor':''})`:s.ex=='none'||!run?'':'';
+  // chips
+  const{asc,desc}=lists(),seen=new Map();for(const x of asc.concat(desc))if(!seen.has(x.m))seen.set(x.m,x);
+  const cur=it.m;
+  $('chips').innerHTML=[...seen.values()].sort((a,b)=>a.m-b.m).map(x=>{const nm=spW(x.m,x.deg),t=tgt(x.m,curCh),c=Math.round(t.c);
+    return`<button data-m="${x.m}" data-d="${x.deg}" class="${x.m==cur&&!ci?'cur':''}"><b>${nm.n}<sub style="font-size:.55em">${nm.o}</sub></b><small>${fing(x.m).v}</small><small class="c">${c>0?'+':c<0?'−':'±'}${Math.abs(c)}¢</small></button>`}).join('');
+  // keys
+  const names=mi()?NMIN:NMAJ;
+  $('keys').innerHTML=names.map((n,k)=>`<button aria-pressed="${k==s.k}" data-k="${k}"><b>${n}</b><small>${(mi()?NMIN:NMAJ)[mod(k+3,12)]}</small></button>`).join('');
+  $('scales').innerHTML=Object.entries(SC).map(([k,v])=>`<button aria-pressed="${k==s.sc}" data-s="${k}">${v.n}</button>`).join('');
+  $('bk').innerHTML=[['d1','Drone'],['d5','Drone + 5th'],['tri','Keynote chord'],['p145',mi()?'i–iv–V–i':'I–IV–V–I'],['p1645',mi()?'i–VI–iv–V':'I–vi–IV–V']].map(([v,t])=>`<option value="${v}"${v==s.bk?' selected':''}>${t}</option>`).join('');
+  for(const id of['tunm','snd','reg','a4','ex','bpn','oct','st'])$(id).value=String(s[id=='tunm'?'tun':id]);
+  $('vol').value=s.vol;$('bpm').value=s.bpm;$('bpmt').textContent=s.bpm;
+  $('clk').setAttribute('aria-pressed',s.clk);$('clk').textContent=s.clk?'Click on':'Click off';
+  if(!mic){$('needle').style.opacity=0;$('tread').textContent='Tuner off. Tap Tuner to check yourself through the microphone.'}
+}
+
+/* ---- controls ---- */
+$('a4').innerHTML=[436,438,440,441,442,443,444,446].map(v=>`<option value="${v}">A = ${v} Hz</option>`).join('');
+$('ticks').innerHTML=[-50,-40,-30,-20,-10,0,10,20,30,40,50].map(v=>`<div class="tick${v==0?' m':''}" style="left:${50+v}%"></div>${v%25==0||v==0?'':''}`).join('')+[-50,-25,0,25,50].map(v=>`<div class="lab" style="left:${Math.max(4,Math.min(96,50+v))}%">${v>0?'+':''}${v}</div>`).join('');
+const set=(k,v,live)=>{s[k]=v;save();seq=seqOf();if(curIdx>=seq.length)curIdx=-1;if(!run)curCh=chordAt(0);focus=null;live||restart();draw()};
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b)set('k',+b.dataset.k)};
+$('scales').onclick=e=>{const b=e.target.closest('button');if(b)set('sc',b.dataset.s)};
+$('bk').onchange=e=>set('bk',e.target.value);
+$('tunm').onchange=e=>set('tun',e.target.value);
+$('snd').onchange=e=>set('snd',e.target.value);
+$('reg').onchange=e=>set('reg',e.target.value);
+$('a4').onchange=e=>set('a4',+e.target.value);
+$('ex').onchange=e=>set('ex',e.target.value);
+$('bpn').onchange=e=>set('bpn',+e.target.value);
+$('oct').onchange=e=>set('oct',+e.target.value);
+$('st').onchange=e=>set('st',e.target.value);
+$('vol').oninput=e=>{s.vol=+e.target.value;save();if(master)master.gain.value=s.vol*.9};
+$('bpm').oninput=e=>{s.bpm=+e.target.value;save();$('bpmt').textContent=s.bpm};
+const nudge=d=>{s.bpm=Math.max(30,Math.min(200,s.bpm+d));save();$('bpm').value=s.bpm;$('bpmt').textContent=s.bpm};
+for(const[id,d]of[['bm',-1],['bp',1]]){let h=0,r=0;const b=$(id),end=()=>{clearTimeout(h);clearInterval(r)};
+  b.onpointerdown=e=>{e.preventDefault();nudge(d);h=setTimeout(()=>r=setInterval(()=>nudge(d),70),400)};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=end;b.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();nudge(d)}}}
+$('clk').onclick=()=>set('clk',!s.clk,1);
+$('play').onclick=()=>run?stop():start();
+$('tun').onclick=()=>mic?tunerOff():tunerOn();
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;ensure();
+  const m=+b.dataset.m;focus={m,deg:+b.dataset.d};const t=tgt(m,curCh),now=ctx.currentTime+.02,v=tone(hz(m-9,t.c),.3,now);rel([v],now+1.6);draw()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select'))return;if(e.code=='Space'&&!e.target.closest('button')){e.preventDefault();run?stop():start()}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&run&&!wl)try{wl=await navigator.wakeLock.request('screen')}catch(e){}else if(document.hidden)wl=null});
+draw();
+}
+</script>
+</body>
+</html>
